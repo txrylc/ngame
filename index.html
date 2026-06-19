@@ -1,0 +1,2417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>扫雷游戏</title>
+    <style>
+        body {
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-image: linear-gradient(to bottom, #f5f5f5, #e8e8e8);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+            font-size: 28px;
+        }
+        .slogan {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 14px;
+            text-align: center;
+            line-height: 1.5;
+        }
+        .game-container {
+            background-color: #d3d3d3;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 
+                0 2px 8px rgba(0,0,0,0.15),
+                inset 0 1px 0 rgba(255,255,255,0.6);
+        }
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #c0c0c0;
+            border-radius: 3px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+        }
+        .counter {
+            background-color: #000;
+            color: #f00;
+            font-family: "Digital", "Courier New", monospace;
+            font-size: 28px;
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 3px;
+            min-width: 85px;
+            text-align: center;
+            box-shadow: 
+                inset 0 2px 8px rgba(0,0,0,0.7),
+                inset 0 0 10px rgba(255,0,0,0.3);
+            letter-spacing: 2px;
+            text-shadow: 0 0 5px rgba(255,0,0,0.6);
+        }
+        .reset-btn {
+            width: 42px;
+            height: 42px;
+            font-size: 20px;
+            background-color: #c0c0c0;
+            border: 2px outset #e0e0e0;
+            border-radius: 3px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 
+                0 1px 0 rgba(255,255,255,0.8) inset,
+                0 -1px 0 rgba(0,0,0,0.2) inset;
+        }
+        .reset-btn:active {
+            border-style: inset;
+            box-shadow: 
+                0 1px 0 rgba(0,0,0,0.2) inset,
+                0 -1px 0 rgba(255,255,255,0.8) inset;
+        }
+        .game-grid {
+            display: grid;
+            gap: 2px;
+            background-color: #c0c0c0;
+            padding: 8px;
+            border: 3px outset #e0e0e0;
+            border-radius: 3px;
+            box-shadow: 
+                0 2px 4px rgba(0,0,0,0.1),
+                inset 0 1px 0 rgba(255,255,255,0.6);
+        }
+        .cell {
+            width: 36px;
+            height: 36px;
+            background-color: #c0c0c0;
+            border: 2px outset #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            cursor: pointer;
+            user-select: none;
+            font-size: 34px;
+            font-family: "Comic Sans MS", "Microsoft YaHei", sans-serif;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-shadow: 0.5px 0.5px 0px rgba(0,0,0,0.1);
+            box-shadow: 
+                0 1px 0 rgba(255,255,255,0.8) inset,
+                0 -1px 0 rgba(0,0,0,0.2) inset;
+            line-height: 1;
+            padding: 0;
+        }
+        
+        .cell.revealed {
+            background-color: #d3d3d3;
+            border: 1px solid #999;
+            cursor: default;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .cell.revealed::after {
+            content: attr(data-content);
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scaleX(1.1);
+            display: inline-block;
+            font-weight: 900;
+            font-size: 34px;
+            font-family: "Comic Sans MS", "Microsoft YaHei", sans-serif;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-shadow: 0.5px 0.5px 0px rgba(0,0,0,0.1);
+            -webkit-text-stroke: 0.5px rgba(0,0,0,0.3);
+            text-stroke: 0.5px rgba(0,0,0,0.3);
+        }
+        
+        .cell.revealed span {
+            display: none;
+        }
+        
+        .cell.revealed span {
+            display: none;
+        }
+        
+        .cell.flagged {
+            color: #f00;
+        }
+        .cell.mine {
+            background-color: #f00;
+        }
+        .difficulty-selector {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 12px;
+        }
+        .difficulty-btn {
+            padding: 9px 18px;
+            background-color: white;
+            color: #1E90FF;
+            border: 2px solid #1E90FF;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .difficulty-btn:hover {
+            background-color: #E6F2FF;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .difficulty-btn.active {
+            background-color: #1E90FF;
+            color: white;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .skin-selector {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 8px;
+        }
+        .skin-btn {
+            padding: 6px 12px;
+            background-color: white;
+            color: #666;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .skin-btn:hover {
+            background-color: #f8f8f8;
+        }
+        
+        /* 统一激活样式 */
+        .difficulty-btn.active,
+        .skin-btn.active,
+        .color-scheme-btn.active,
+        .font-scheme-btn.active {
+            background-color: #1E90FF !important;
+            color: white !important;
+            border-color: #1E90FF !important;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2) !important;
+        }
+        .game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0,0,0,0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            z-index: 1000;
+        }
+        .game-over button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: white;
+            color: #1E90FF;
+            border: 2px solid #1E90FF;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s ease;
+        }
+        .game-over button:hover {
+            background-color: #E6F2FF;
+        }
+        .game-stats {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #555;
+            text-align: center;
+            background-color: white;
+            padding: 12px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            min-width: 300px;
+        }
+        .stats-item {
+            margin: 6px 0;
+            display: inline-block;
+            margin: 0 10px;
+        }
+        .leaderboard {
+            margin-top: 20px;
+            width: 100%;
+            max-width: 500px;
+            background-color: #f0f0f0;
+            border-radius: 5px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 18px;
+        }
+        .leaderboard h3 {
+            margin-top: 0;
+            text-align: center;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .leaderboard table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .leaderboard th,
+        .leaderboard td {
+            padding: 9px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+            color: #333;
+            font-weight: 500;
+        }
+        .leaderboard th {
+            background-color: #e0e0e0;
+            font-weight: bold;
+            color: #333;
+        }
+        .leaderboard tr:hover {
+            background-color: #e8e8e8;
+        }
+        .leaderboard-section {
+            margin-bottom: 20px;
+        }
+        .leaderboard-section h4 {
+            margin: 0 0 10px 0;
+            color: #666;
+            font-size: 14px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>扫雷一下</h1>
+    <div class="slogan">有事没事在家，打开扫雷一下。传承扫雷文化，共度美好寒假。</div>
+    
+    <div class="difficulty-selector">
+        <button class="difficulty-btn active" data-difficulty="easy">初级 (9×9, 10雷)</button>
+        <button class="difficulty-btn" data-difficulty="medium">中级 (16×16, 40雷)</button>
+        <button class="difficulty-btn" data-difficulty="hard">高级 (16×30, 99雷)</button>
+    </div>
+    
+
+    
+    <div class="game-container">
+        <div class="game-header">
+            <div class="counter" id="mineCounter">10</div>
+            <button class="reset-btn" id="resetBtn">😊</button>
+            <div class="counter" id="timer">000</div>
+        </div>
+        <div class="game-grid" id="gameGrid"></div>
+    </div>
+    
+    <div class="game-stats" id="gameStats">
+        <div class="stats-item">3BV: <span id="threeBV">0</span></div>
+        <div class="stats-item">3BV/s: <span id="threeBVPerSec">0</span></div>
+        <div class="stats-item">iOS: <span id="ios">0</span></div>
+        <div class="stats-item">IOE: <span id="ioe">0</span></div>
+        <div class="stats-item">RQP: <span id="rqp">0</span></div>
+    </div>
+    
+    <!-- 个性化栏 -->
+    <div class="personalization-section" style="margin: 20px 0; padding: 15px; background-color: #f0f0f0; border-radius: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <h3 style="margin-top: 0; color: #1E90FF; cursor: pointer;" id="personalizationToggle">个性化设置 ▼</h3>
+        <div id="personalizationContent" style="margin-top: 15px; display: block;">
+        </div>
+    </div>
+    
+    <div class="leaderboard" id="leaderboard">
+        <h3>记录排行</h3>
+        
+        <!-- 记录查看按钮 -->
+        <div style="display: flex; gap: 10px; margin-bottom: 15px; justify-content: center;">
+            <button class="difficulty-btn" id="viewEasyRecordsBtn">查看初级记录</button>
+            <button class="difficulty-btn" id="viewMediumRecordsBtn">查看中级记录</button>
+            <button class="difficulty-btn" id="viewHardRecordsBtn">查看高级记录</button>
+        </div>
+        
+        <div class="leaderboard-section">
+            <h4>初级</h4>
+            <table id="easyLeaderboard">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>时间 (秒)</th>
+                        <th>3BV/s</th>
+                        <th>IOE</th>
+                        <th>风格</th>
+                    </tr>
+                </thead>
+                <tbody id="easyLeaderboardBody">
+                    <!-- 记录将通过JavaScript动态添加 -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="leaderboard-section">
+            <h4>中级</h4>
+            <table id="mediumLeaderboard">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>时间 (秒)</th>
+                        <th>3BV/s</th>
+                        <th>IOE</th>
+                        <th>风格</th>
+                    </tr>
+                </thead>
+                <tbody id="mediumLeaderboardBody">
+                    <!-- 记录将通过JavaScript动态添加 -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="leaderboard-section">
+            <h4>高级</h4>
+            <table id="hardLeaderboard">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>时间 (秒)</th>
+                        <th>3BV/s</th>
+                        <th>IOE</th>
+                        <th>风格</th>
+                    </tr>
+                </thead>
+                <tbody id="hardLeaderboardBody">
+                    <!-- 记录将通过JavaScript动态添加 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- 所有记录弹窗 -->
+    <div class="game-over" id="allRecordsModal" style="display: none;">
+        <div id="allRecordsContent" style="max-height: 70vh; overflow-y: auto; margin: 20px 0;"></div>
+        <button id="closeRecordsBtn" style="margin-top: 20px; padding: 10px 20px; background-color: white; color: #1E90FF; border: 2px solid #1E90FF; border-radius: 4px; cursor: pointer; font-size: 16px;">关闭</button>
+    </div>
+    
+    <div class="game-over" id="gameOver" style="display: none;">
+        <div id="gameOverMessage"></div>
+        <button id="playAgainBtn">再玩一次</button>
+    </div>
+    
+    <script>
+        class Minesweeper {
+            constructor() {
+                this.difficulties = {
+                    easy: { rows: 9, cols: 9, mines: 10 },
+                    medium: { rows: 16, cols: 16, mines: 40 },
+                    hard: { rows: 16, cols: 30, mines: 99 }
+                };
+                this.currentDifficulty = 'easy';
+                this.currentSkin = 'classic'; // 当前皮肤
+                this.skins = {
+                    classic: { 
+                        primary: '#1E90FF', 
+                        trail: '#1E90FF',
+                        board: '#d3d3d3',
+                        cell: '#c0c0c0',
+                        revealed: '#d3d3d3'
+                    },
+                    blue: { 
+                        primary: '#0066CC', 
+                        trail: '#0066CC',
+                        board: '#b3d1ff',
+                        cell: '#a3c1ff',
+                        revealed: '#c3d9ff'
+                    },
+                    green: { 
+                        primary: '#007722', 
+                        trail: '#007722',
+                        board: '#b8d9c5',
+                        cell: '#a7c9b2',
+                        revealed: '#b8d9c5'
+                    },
+                    purple: { 
+                        primary: '#9933CC', 
+                        trail: '#9933CC',
+                        board: '#e9d8fd',
+                        cell: '#d6bcfa',
+                        revealed: '#e9d8fd'
+                    }
+                };
+                this.grid = [];
+                this.mines = new Set();
+                this.revealed = new Set();
+                this.flagged = new Set();
+                this.gameStarted = false;
+                this.gameOver = false;
+                this.timer = 0;
+                this.timerInterval = null;
+                this.threeBV = 0;
+                this.ios = 0; // 初始开启格子数
+                this.ioe = 0; // 初始开启效率
+                this.leftButtonDown = false;
+                this.rightButtonDown = false;
+                this.cheatDetected = false;
+                this.lastTimerUpdate = Date.now();
+                this.mouseTrail = [];
+                this.flagCount = 0;
+                this.style = 'unknown'; // 扫雷风格
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.startGame();
+                this.loadLeaderboard();
+                
+                // 创建录像不保存按钮
+                this.createNoSaveReplayBtn();
+                
+                // 初始化个性化设置
+                this.initPersonalizationSettings();
+            }
+            
+            initPersonalizationSettings() {
+                const personalizationContent = document.getElementById('personalizationContent');
+                if (personalizationContent) {
+                    // 强制重新初始化，确保所有按钮都能显示
+                    personalizationContent.innerHTML = '';
+                    
+                    // 添加棋盘颜色选项
+                    const boardColorDiv = document.createElement('div');
+                    boardColorDiv.style.cssText = 'margin-top: 15px; padding-top: 15px; border-top: 1px solid #ddd;';
+                    boardColorDiv.innerHTML = '<h4 style="margin: 0 0 10px 0; color: #666; font-size: 14px;">棋盘颜色</h4>';
+                    
+                    const boardColorSelector = document.createElement('div');
+                    boardColorSelector.style.cssText = 'display: flex; flex-wrap: wrap; gap: 10px;';
+                    boardColorSelector.innerHTML = `
+                        <button class="skin-btn active" data-skin="classic" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">经典</button>
+                        <button class="skin-btn" data-skin="blue" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">蓝色</button>
+                        <button class="skin-btn" data-skin="green" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">绿色</button>
+                        <button class="skin-btn" data-skin="purple" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">紫色</button>
+                    `;
+                    boardColorDiv.appendChild(boardColorSelector);
+                    personalizationContent.appendChild(boardColorDiv);
+                    
+                    // 添加数字配色方案选项
+                    const colorSchemeDiv = document.createElement('div');
+                    colorSchemeDiv.style.cssText = 'margin-top: 15px; padding-top: 15px; border-top: 1px solid #ddd;';
+                    colorSchemeDiv.innerHTML = '<h4 style="margin: 0 0 10px 0; color: #666; font-size: 14px;">数字配色</h4>';
+                    
+                    const colorSchemeSelector = document.createElement('div');
+                    colorSchemeSelector.style.cssText = 'display: flex; flex-wrap: wrap; gap: 10px;';
+                    colorSchemeSelector.innerHTML = `
+                        <button class="color-scheme-btn active" data-scheme="classic" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">经典</button>
+                        <button class="color-scheme-btn" data-scheme="blackwhite" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">黑白</button>
+                        <button class="color-scheme-btn" data-scheme="metro1-8" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">北京地铁1-8号线</button>
+                        <button class="color-scheme-btn" data-scheme="metro11-18" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">北京地铁11-18号线</button>
+                    `;
+                    colorSchemeDiv.appendChild(colorSchemeSelector);
+                    personalizationContent.appendChild(colorSchemeDiv);
+                    
+                    // 添加数字字体选项
+                    const fontSchemeDiv = document.createElement('div');
+                    fontSchemeDiv.style.cssText = 'margin-top: 15px; padding-top: 15px; border-top: 1px solid #ddd;';
+                    fontSchemeDiv.innerHTML = '<h4 style="margin: 0 0 10px 0; color: #666; font-size: 14px;">数字字体</h4>';
+                    
+                    const fontSchemeSelector = document.createElement('div');
+                    fontSchemeSelector.style.cssText = 'display: flex; flex-wrap: wrap; gap: 10px;';
+                    fontSchemeSelector.innerHTML = `
+                        <button class="font-scheme-btn active" data-font="arabic" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">阿拉伯数字</button>
+                        <button class="font-scheme-btn" data-font="roman" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">罗马数字</button>
+                        <button class="font-scheme-btn" data-font="chinese-upper" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">汉字大写</button>
+                        <button class="font-scheme-btn" data-font="chinese-lower" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">汉字小写</button>
+                        <button class="font-scheme-btn" data-font="suanchou" style="padding: 8px 16px; background-color: #f0f0f0; color: #333; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 14px;">算筹</button>
+                    `;
+                    fontSchemeDiv.appendChild(fontSchemeSelector);
+                    personalizationContent.appendChild(fontSchemeDiv);
+                    
+                    // 添加游戏设置区域
+                    const gameSettingsDiv = document.createElement('div');
+                    gameSettingsDiv.id = 'gameSettingsDiv';
+                    gameSettingsDiv.style.cssText = 'margin-top: 15px; padding-top: 15px; border-top: 1px solid #ddd;';
+                    gameSettingsDiv.innerHTML = '<h4 style="margin: 0 0 10px 0; color: #666; font-size: 14px;">游戏设置</h4>';
+                    
+                    // 添加鼠标限制选项
+                    const mouseLimitSelector = document.createElement('div');
+                    mouseLimitSelector.style.cssText = 'display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px;';
+                    mouseLimitSelector.innerHTML = `
+                        <label style="display: flex; align-items: center; gap: 5px; font-size: 14px;">
+                            <input type="checkbox" id="mouseLimitCheckbox" style="width: 16px; height: 16px;">
+                            <span>限制鼠标在游戏格内</span>
+                        </label>
+                    `;
+                    gameSettingsDiv.appendChild(mouseLimitSelector);
+                    personalizationContent.appendChild(gameSettingsDiv);
+                    
+                    // 添加记录保存按钮
+                    this.createNoSaveReplayBtn();
+                    
+                    // 添加事件监听器
+                    this.setupPersonalizationEventListeners();
+                }
+            }
+            
+            createNoSaveReplayBtn() {
+                if (!document.getElementById('noSaveReplayBtn')) {
+                    const noSaveReplayBtn = document.createElement('label');
+                    noSaveReplayBtn.id = 'noSaveReplayBtn';
+                    noSaveReplayBtn.style.cssText = 'display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; margin: 10px 5px;';
+                    
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = true; // 默认开启
+                    checkbox.style.cssText = 'width: 18px; height: 18px; cursor: pointer;';
+                    
+                    const labelText = document.createElement('span');
+                    labelText.textContent = '记录保存';
+                    
+                    noSaveReplayBtn.appendChild(checkbox);
+                    noSaveReplayBtn.appendChild(labelText);
+                    
+                    noSaveReplayBtn.addEventListener('click', (e) => {
+                        if (e.target !== checkbox) {
+                            checkbox.checked = !checkbox.checked;
+                        }
+                        this.saveReplay = checkbox.checked;
+                    });
+                    
+                    checkbox.addEventListener('change', () => {
+                        this.saveReplay = checkbox.checked;
+                    });
+                    
+                    // 先检查个性化设置内容是否存在
+                    const personalizationContent = document.getElementById('personalizationContent');
+                    if (personalizationContent) {
+                        // 查找游戏设置区域
+                        let gameSettingsDiv = personalizationContent.querySelector('#gameSettingsDiv');
+                        if (!gameSettingsDiv) {
+                            // 如果游戏设置区域不存在，创建一个
+                            gameSettingsDiv = document.createElement('div');
+                            gameSettingsDiv.id = 'gameSettingsDiv';
+                            gameSettingsDiv.style.cssText = 'margin-top: 15px; padding-top: 15px; border-top: 1px solid #ddd;';
+                            gameSettingsDiv.innerHTML = '<h4 style="margin: 0 0 10px 0; color: #666; font-size: 14px;">游戏设置</h4>';
+                            personalizationContent.appendChild(gameSettingsDiv);
+                        }
+                        gameSettingsDiv.appendChild(noSaveReplayBtn);
+                    }
+                }
+            }
+            
+            setupPersonalizationEventListeners() {
+                // 皮肤选择按钮事件监听器
+                document.querySelectorAll('.skin-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.skin-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.currentSkin = e.target.dataset.skin;
+                        this.applySkin();
+                    });
+                });
+                
+                // 数字配色方案事件监听器
+                document.querySelectorAll('.color-scheme-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.color-scheme-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        const scheme = btn.dataset.scheme;
+                        this.applyColorScheme(scheme);
+                    });
+                });
+                
+                // 数字字体事件监听器
+                document.querySelectorAll('.font-scheme-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.font-scheme-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        const font = btn.dataset.font;
+                        this.applyFontScheme(font);
+                    });
+                });
+                
+                // 鼠标限制选项事件监听器
+                const mouseLimitCheckbox = document.getElementById('mouseLimitCheckbox');
+                if (mouseLimitCheckbox) {
+                    mouseLimitCheckbox.addEventListener('change', () => {
+                        if (mouseLimitCheckbox.checked) {
+                            this.enableMouseLimit();
+                        } else {
+                            this.disableMouseLimit();
+                        }
+                    });
+                }
+            }
+            
+            applyColorScheme(scheme) {
+                // 应用数字配色方案
+                this.currentColorScheme = scheme;
+            }
+            
+            applyFontScheme(font) {
+                // 应用数字字体方案
+                this.currentFontScheme = font;
+            }
+            
+            disableSettings() {
+                // 禁用所有个性化设置
+                document.querySelectorAll('.color-scheme-btn, .font-scheme-btn, .skin-btn, #personalizationToggle').forEach(btn => {
+                    btn.disabled = true;
+                    btn.style.opacity = '0.5';
+                    btn.style.cursor = 'not-allowed';
+                });
+            }
+            
+            enableSettings() {
+                // 启用所有个性化设置
+                document.querySelectorAll('.color-scheme-btn, .font-scheme-btn, .skin-btn, #personalizationToggle').forEach(btn => {
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                    btn.style.cursor = 'pointer';
+                });
+            }
+            
+            setupMouseLimit() {
+                // 设置鼠标限制
+                const mouseLimitCheckbox = document.getElementById('mouseLimitCheckbox');
+                if (mouseLimitCheckbox) {
+                    mouseLimitCheckbox.addEventListener('change', () => {
+                        if (mouseLimitCheckbox.checked) {
+                            this.enableMouseLimit();
+                        } else {
+                            this.disableMouseLimit();
+                        }
+                    });
+                }
+            }
+            
+            enableMouseLimit() {
+                // 启用鼠标限制
+                this.mouseLimitEnabled = true;
+                const gameGrid = document.getElementById('gameGrid');
+                if (gameGrid) {
+                    // 设置游戏网格为可捕获鼠标
+                    gameGrid.setAttribute('tabindex', '0');
+                    gameGrid.focus();
+                    
+                    // 添加鼠标捕获事件
+                    this.mouseMoveHandler = (e) => {
+                        if (!this.gameStarted || this.gameOver) return;
+                        
+                        const rect = gameGrid.getBoundingClientRect();
+                        const { clientX, clientY } = e;
+                        
+                        // 检查鼠标是否在游戏区域内
+                        if (clientX < rect.left || clientX > rect.left + rect.width ||
+                            clientY < rect.top || clientY > rect.top + rect.height) {
+                            // 鼠标移出游戏区域，将其限制在区域内
+                            gameGrid.focus();
+                        }
+                    };
+                    
+                    document.addEventListener('mousemove', this.mouseMoveHandler);
+                }
+            }
+            
+            disableMouseLimit() {
+                // 禁用鼠标限制
+                this.mouseLimitEnabled = false;
+                if (this.mouseMoveHandler) {
+                    document.removeEventListener('mousemove', this.mouseMoveHandler);
+                    this.mouseMoveHandler = null;
+                }
+            }
+            
+            setupEventListeners() {
+                // 难度选择按钮
+                document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        // 跳过查看所有记录按钮和查看难度记录按钮
+                        if (e.target.id === 'viewAllRecordsBtn' || e.target.id.startsWith('view')) {
+                            return;
+                        }
+                        
+                        // 只处理带有data-difficulty属性的按钮
+                        if (e.target.dataset.difficulty) {
+                            document.querySelectorAll('.difficulty-btn[data-difficulty]').forEach(b => b.classList.remove('active'));
+                            e.target.classList.add('active');
+                            this.currentDifficulty = e.target.dataset.difficulty;
+                            this.startGame();
+                        }
+                    });
+                });
+                
+                // 皮肤选择按钮
+                document.querySelectorAll('.skin-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.skin-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.currentSkin = e.target.dataset.skin;
+                        this.applySkin();
+                    });
+                });
+                
+                // 重置按钮
+                document.getElementById('resetBtn').addEventListener('click', () => {
+                    this.startGame();
+                });
+                
+                // 再玩一次按钮
+                document.getElementById('playAgainBtn').addEventListener('click', () => {
+                    this.startGame();
+                });
+                
+
+                
+                // 关闭所有记录弹窗按钮
+                document.getElementById('closeRecordsBtn').addEventListener('click', () => {
+                    document.getElementById('allRecordsModal').style.display = 'none';
+                });
+                
+                // 查看初级记录按钮
+                document.getElementById('viewEasyRecordsBtn').addEventListener('click', () => {
+                    this.viewRecordsByDifficulty('easy');
+                });
+                
+                // 查看中级记录按钮
+                document.getElementById('viewMediumRecordsBtn').addEventListener('click', () => {
+                    this.viewRecordsByDifficulty('medium');
+                });
+                
+                // 查看高级记录按钮
+                document.getElementById('viewHardRecordsBtn').addEventListener('click', () => {
+                    this.viewRecordsByDifficulty('hard');
+                });
+                
+                // 个性化设置折叠功能
+                const personalizationToggle = document.getElementById('personalizationToggle');
+                const personalizationContent = document.getElementById('personalizationContent');
+                if (personalizationToggle && personalizationContent) {
+                    personalizationToggle.addEventListener('click', () => {
+                        if (personalizationContent.style.display === 'none') {
+                            personalizationContent.style.display = 'block';
+                            personalizationToggle.textContent = '个性化设置 ▼';
+                        } else {
+                            personalizationContent.style.display = 'none';
+                            personalizationToggle.textContent = '个性化设置 ►';
+                        }
+                    });
+                }
+                
+                // 游戏网格点击事件
+                document.getElementById('gameGrid').addEventListener('click', (e) => {
+                    if (this.gameOver) return;
+                    
+                    // 找到真正的单元格元素（如果点击的是内部元素）
+                    let cell = e.target;
+                    while (cell && !cell.classList.contains('cell') && cell !== document.getElementById('gameGrid')) {
+                        cell = cell.parentElement;
+                    }
+                    
+                    if (cell && cell.classList.contains('cell')) {
+                        const [row, col] = cell.dataset.index.split(',').map(Number);
+                        this.revealCell(row, col);
+                    } else if (cell === document.getElementById('gameGrid')) {
+                        // 如果点击的是游戏网格背景，计算点击位置对应的格子
+                        const gameGrid = cell;
+                        const rect = gameGrid.getBoundingClientRect();
+                        const x = e.clientX - rect.left;
+                        const y = e.clientY - rect.top;
+                        
+                        const { rows, cols } = this.difficulties[this.currentDifficulty];
+                        const cellWidth = rect.width / cols;
+                        const cellHeight = rect.height / rows;
+                        
+                        const col = Math.floor(x / cellWidth);
+                        const row = Math.floor(y / cellHeight);
+                        
+                        // 检查计算出的行列是否有效
+                        if (row >= 0 && row < rows && col >= 0 && col < cols) {
+                            this.revealCell(row, col);
+                        }
+                    }
+                });
+                
+                // 游戏网格右键点击事件
+                document.getElementById('gameGrid').addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    if (this.gameOver) return;
+                    
+                    // 找到真正的单元格元素（如果点击的是内部元素）
+                    let cell = e.target;
+                    while (cell && !cell.classList.contains('cell') && cell !== document.getElementById('gameGrid')) {
+                        cell = cell.parentElement;
+                    }
+                    
+                    if (cell && cell.classList.contains('cell')) {
+                        const [row, col] = cell.dataset.index.split(',').map(Number);
+                        this.flagCell(row, col);
+                    } else if (cell === document.getElementById('gameGrid')) {
+                        // 如果点击的是游戏网格背景，计算点击位置对应的格子
+                        const gameGrid = cell;
+                        const rect = gameGrid.getBoundingClientRect();
+                        const x = e.clientX - rect.left;
+                        const y = e.clientY - rect.top;
+                        
+                        const { rows, cols } = this.difficulties[this.currentDifficulty];
+                        const cellWidth = rect.width / cols;
+                        const cellHeight = rect.height / rows;
+                        
+                        const col = Math.floor(x / cellWidth);
+                        const row = Math.floor(y / cellHeight);
+                        
+                        // 检查计算出的行列是否有效
+                        if (row >= 0 && row < rows && col >= 0 && col < cols) {
+                            this.flagCell(row, col);
+                        }
+                    }
+                });
+                
+                // 游戏网格双击事件（双击打开）
+                document.getElementById('gameGrid').addEventListener('dblclick', (e) => {
+                    if (this.gameOver) return;
+                    
+                    // 找到真正的单元格元素（如果点击的是内部元素）
+                    let cell = e.target;
+                    while (cell && !cell.classList.contains('cell')) {
+                        cell = cell.parentElement;
+                    }
+                    
+                    if (cell && cell.classList.contains('cell') && cell.classList.contains('revealed')) {
+                        const [row, col] = cell.dataset.index.split(',').map(Number);
+                        this.doubleClickCell(row, col);
+                    }
+                });
+                
+                // 鼠标按下事件（左右键合击）
+                document.getElementById('gameGrid').addEventListener('mousedown', (e) => {
+                    if (this.gameOver) return;
+                    
+                    if (e.button === 0) {
+                        this.leftButtonDown = true;
+                    } else if (e.button === 2) {
+                        this.rightButtonDown = true;
+                    }
+                    
+                    this.checkBothButtonsDown(e);
+                });
+                
+                // 鼠标释放事件
+                document.addEventListener('mouseup', (e) => {
+                    if (e.button === 0) {
+                        this.leftButtonDown = false;
+                    } else if (e.button === 2) {
+                        this.rightButtonDown = false;
+                    }
+                });
+                
+                // 鼠标离开游戏网格事件
+                document.getElementById('gameGrid').addEventListener('mouseleave', () => {
+                    this.leftButtonDown = false;
+                    this.rightButtonDown = false;
+                });
+                
+                // 鼠标移动事件（记录轨迹）
+                const gameGridElement = document.getElementById('gameGrid');
+                gameGridElement.addEventListener('mousemove', (e) => {
+                    if (this.gameStarted && !this.gameOver) {
+                        const gameGridRect = gameGridElement.getBoundingClientRect();
+                        const x = e.clientX - gameGridRect.left;
+                        const y = e.clientY - gameGridRect.top;
+                        // 只添加有效的轨迹点（在网格范围内）
+                        if (x >= 0 && x <= gameGridRect.width && y >= 0 && y <= gameGridRect.height) {
+                            this.mouseTrail.push({ x, y, time: Date.now(), type: 'move' });
+                            // 增加轨迹点数量限制，确保记录更完整
+                            if (this.mouseTrail.length > 100000) {
+                                this.mouseTrail = this.mouseTrail.slice(this.mouseTrail.length - 100000);
+                            }
+                        }
+                    }
+                });
+                
+                // 鼠标点击事件（记录点击位置）
+                gameGridElement.addEventListener('click', (e) => {
+                    if (this.gameStarted && !this.gameOver) {
+                        const gameGridRect = gameGridElement.getBoundingClientRect();
+                        const x = e.clientX - gameGridRect.left;
+                        const y = e.clientY - gameGridRect.top;
+                        this.clickCount++;
+                        this.mouseTrail.push({ x, y, time: Date.now(), type: 'click', count: this.clickCount });
+                    }
+                });
+                
+                // 鼠标右键点击事件（记录标记位置）
+                gameGridElement.addEventListener('contextmenu', (e) => {
+                    if (this.gameStarted && !this.gameOver) {
+                        const gameGridRect = gameGridElement.getBoundingClientRect();
+                        const x = e.clientX - gameGridRect.left;
+                        const y = e.clientY - gameGridRect.top;
+                        this.clickCount++;
+                        this.mouseTrail.push({ x, y, time: Date.now(), type: 'flag', count: this.clickCount });
+                    }
+                });
+            }
+            
+            checkBothButtonsDown(e) {
+                if (this.leftButtonDown && this.rightButtonDown) {
+                    // 找到真正的单元格元素（如果点击的是内部元素）
+                    let cell = e.target;
+                    while (cell && !cell.classList.contains('cell')) {
+                        cell = cell.parentElement;
+                    }
+                    
+                    if (cell && cell.classList.contains('cell') && cell.classList.contains('revealed')) {
+                        const [row, col] = cell.dataset.index.split(',').map(Number);
+                        this.doubleClickCell(row, col);
+                    }
+                }
+            }
+            
+            startGame() {
+                const { rows, cols, mines } = this.difficulties[this.currentDifficulty];
+                
+                // 重置游戏状态
+                this.grid = [];
+                this.mines.clear();
+                this.revealed.clear();
+                this.flagged.clear();
+                this.gameStarted = false;
+                this.gameOver = false;
+                this.timer = 0;
+                this.threeBV = 0;
+                this.ios = 0;
+                this.ioe = 0;
+                this.rqp = 0;
+                this.leftButtonDown = false;
+                this.rightButtonDown = false;
+                this.cheatDetected = false;
+                this.lastTimerUpdate = Date.now();
+                this.mouseTrail = [];
+                this.clickCount = 0;
+                this.flagCount = 0;
+                this.hasEverFlagged = false; // 是否曾经标雷过
+                this.explodedMinePosition = null; // 爆炸的地雷格子位置
+                this.style = 'unknown'; // 扫雷风格
+                
+                // 启用个性化设置
+                this.enableSettings();
+                
+                // 清除计时器
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+                
+                // 更新显示
+                document.getElementById('mineCounter').textContent = mines;
+                document.getElementById('mineCounter').style.visibility = 'hidden';
+                document.getElementById('timer').textContent = '000';
+                document.getElementById('timer').style.visibility = 'hidden';
+                document.getElementById('resetBtn').textContent = '😊';
+                document.getElementById('gameOver').style.display = 'none';
+                document.getElementById('threeBV').textContent = '0';
+                document.getElementById('threeBVPerSec').textContent = '0';
+                document.getElementById('ios').textContent = '0';
+                document.getElementById('ioe').textContent = '0';
+                if (document.getElementById('rqp')) {
+                    document.getElementById('rqp').textContent = '0';
+                }
+                
+                // 创建游戏网格
+                this.createGrid(rows, cols);
+            }
+            
+            createGrid(rows, cols) {
+                const gameGrid = document.getElementById('gameGrid');
+                gameGrid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+                gameGrid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+                gameGrid.innerHTML = '';
+                
+                for (let row = 0; row < rows; row++) {
+                    this.grid[row] = [];
+                    for (let col = 0; col < cols; col++) {
+                        const cell = document.createElement('div');
+                        cell.classList.add('cell');
+                        cell.dataset.index = `${row},${col}`;
+                        gameGrid.appendChild(cell);
+                        this.grid[row][col] = 0;
+                    }
+                }
+                
+                // 应用当前皮肤颜色
+                this.applySkin();
+            }
+            
+            placeMines(firstRow, firstCol) {
+                const { rows, cols, mines } = this.difficulties[this.currentDifficulty];
+                let minesPlaced = 0;
+                
+                while (minesPlaced < mines) {
+                    const row = Math.floor(Math.random() * rows);
+                    const col = Math.floor(Math.random() * cols);
+                    
+                    // 确保不在第一次点击的位置及其周围放置地雷
+                    const distance = Math.max(Math.abs(row - firstRow), Math.abs(col - firstCol));
+                    if (distance > 1 && !this.mines.has(`${row},${col}`)) {
+                        this.mines.add(`${row},${col}`);
+                        minesPlaced++;
+                    }
+                }
+                
+                // 计算每个格子周围的地雷数量
+                this.calculateNumbers();
+                
+                // 计算3BV值
+                this.calculateThreeBV();
+                document.getElementById('threeBV').textContent = this.threeBV;
+                
+                // 计算iOS和IOE
+                this.calculateiOS();
+            }
+            
+            calculateNumbers() {
+                const { rows, cols } = this.difficulties[this.currentDifficulty];
+                
+                for (let row = 0; row < rows; row++) {
+                    for (let col = 0; col < cols; col++) {
+                        if (!this.mines.has(`${row},${col}`)) {
+                            let count = 0;
+                            for (let i = -1; i <= 1; i++) {
+                                for (let j = -1; j <= 1; j++) {
+                                    if (i === 0 && j === 0) continue;
+                                    const r = row + i;
+                                    const c = col + j;
+                                    if (this.mines.has(`${r},${c}`)) {
+                                        count++;
+                                    }
+                                }
+                            }
+                            this.grid[row][col] = count;
+                        }
+                    }
+                }
+            }
+            
+            calculateThreeBV() {
+                // 3BV (Bechtel's Board Benchmark Value) 计算
+                // 表示需要点击的最少次数来完成游戏
+                const { rows, cols } = this.difficulties[this.currentDifficulty];
+                const visited = new Set();
+                let bv = 0;
+                
+                for (let row = 0; row < rows; row++) {
+                    for (let col = 0; col < cols; col++) {
+                        const index = `${row},${col}`;
+                        if (!this.mines.has(index) && !visited.has(index)) {
+                            // 检查是否是空白区域
+                            if (this.grid[row][col] === 0) {
+                                // 计算连通的空白区域
+                                this.floodFill(row, col, visited);
+                                bv++;
+                            } else {
+                                // 检查是否是独立的数字格子
+                                // 即周围没有空白区域的数字格子
+                                let isIndependent = true;
+                                
+                                for (let i = -1; i <= 1 && isIndependent; i++) {
+                                    for (let j = -1; j <= 1; j++) {
+                                        if (i === 0 && j === 0) continue;
+                                        
+                                        const r = row + i;
+                                        const c = col + j;
+                                        const neighborIndex = `${r},${c}`;
+                                        
+                                        if (r >= 0 && r < rows && c >= 0 && c < cols) {
+                                            if (!this.mines.has(neighborIndex) && this.grid[r][c] === 0) {
+                                                isIndependent = false;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                                
+                                if (isIndependent) {
+                                    visited.add(index);
+                                    bv++;
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                this.threeBV = Math.max(1, bv); // 确保3BV至少为1
+            }
+            
+            calculateiOS() {
+                // iOS (Initial Opening Size) 计算
+                // 初始开启的空白区域大小 - 指的是第一次点击后打开的空白区域大小
+                // 这里计算所有空白区域的大小，取最大值
+                const { rows, cols } = this.difficulties[this.currentDifficulty];
+                let maxOpeningSize = 0;
+                
+                for (let row = 0; row < rows; row++) {
+                    for (let col = 0; col < cols; col++) {
+                        const index = `${row},${col}`;
+                        if (!this.mines.has(index) && this.grid[row][col] === 0) {
+                            const openingSize = this.calculateOpeningSize(row, col, new Set());
+                            maxOpeningSize = Math.max(maxOpeningSize, openingSize);
+                        }
+                    }
+                }
+                
+                this.ios = maxOpeningSize;
+                document.getElementById('ios').textContent = this.ios;
+            }
+            
+            calculateEfficiencyMetrics() {
+                // 计算效率指标
+                // IOE: Index of Efficiency = 3BV / Total Clicks
+                if (this.clickCount > 0) {
+                    this.ioe = (this.threeBV / this.clickCount).toFixed(2);
+                } else {
+                    this.ioe = '0';
+                }
+                document.getElementById('ioe').textContent = this.ioe;
+                
+                // IOS: Index of Speed = log(Time - 1) / log(3BV)
+                if (this.timer > 1 && this.threeBV > 1) {
+                    this.ios = (Math.log(this.timer - 1) / Math.log(this.threeBV)).toFixed(2);
+                } else {
+                    this.ios = '0';
+                }
+                document.getElementById('ios').textContent = this.ios;
+                
+                // RQP: Rapport Qualité Prix = Time / (3BV/s)
+                const threeBVPerSec = this.timer > 0 ? this.threeBV / this.timer : 0;
+                if (threeBVPerSec > 0) {
+                    this.rqp = (this.timer / threeBVPerSec).toFixed(2);
+                } else {
+                    this.rqp = '0';
+                }
+                
+                // 添加RQP到游戏统计
+                if (!document.getElementById('rqp')) {
+                    const gameStats = document.getElementById('gameStats');
+                    gameStats.innerHTML += '<div class="stats-item">RQP: <span id="rqp">0</span></div>';
+                }
+                document.getElementById('rqp').textContent = this.rqp;
+            }
+            
+
+            
+            calculateOpeningSize(row, col, visited) {
+                const { rows, cols } = this.difficulties[this.currentDifficulty];
+                const index = `${row},${col}`;
+                
+                if (row < 0 || row >= rows || col < 0 || col >= cols) return 0;
+                if (this.mines.has(index) || visited.has(index) || this.grid[row][col] !== 0) return 0;
+                
+                visited.add(index);
+                let size = 1;
+                
+                for (let i = -1; i <= 1; i++) {
+                    for (let j = -1; j <= 1; j++) {
+                        if (i === 0 && j === 0) continue;
+                        size += this.calculateOpeningSize(row + i, col + j, visited);
+                    }
+                }
+                
+                return size;
+            }
+            
+            floodFill(row, col, visited) {
+                const { rows, cols } = this.difficulties[this.currentDifficulty];
+                const index = `${row},${col}`;
+                
+                if (row < 0 || row >= rows || col < 0 || col >= cols) return;
+                if (this.mines.has(index) || visited.has(index)) return;
+                
+                visited.add(index);
+                
+                // 只有空白格子才继续扩散
+                if (this.grid[row][col] === 0) {
+                    for (let i = -1; i <= 1; i++) {
+                        for (let j = -1; j <= 1; j++) {
+                            if (i === 0 && j === 0) continue;
+                            this.floodFill(row + i, col + j, visited);
+                        }
+                    }
+                }
+            }
+            
+            getNumberDisplay(count) {
+                // 根据当前字体方案获取数字的显示文本
+                switch (this.currentFontScheme) {
+                    case 'roman':
+                        const romanNumerals = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+                        return romanNumerals[count] || count.toString();
+                    case 'chinese-upper':
+                        const chineseUpper = ['', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+                        return chineseUpper[count] || count.toString();
+                    case 'chinese-lower':
+                        const chineseLower = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+                        return chineseLower[count] || count.toString();
+                    case 'suanchou':
+                        // 算筹表示法，使用正确的纵式表示
+                        // 1-5 用纵式，6-9 用上面一横表示5，下面纵式表示余数
+                        const suanchou = ['', 
+                            '│', 
+                            '││', 
+                            '│││', 
+                            '││││', 
+                            '│││││', 
+                            '┬', 
+                            '┬│', 
+                            '┬││', 
+                            '┬│││', 
+                            '┬││││'
+                        ];
+                        return suanchou[count] || count.toString();
+                    default:
+                        return count.toString();
+                }
+            }
+            
+            getNumberColor(count) {
+                // 根据当前配色方案获取数字的颜色
+                switch (this.currentColorScheme) {
+                    case 'blackwhite':
+                        return '#000000'; // 黑白方案，所有数字都是黑色
+                    case 'metro1-8':
+                        // 北京地铁1-8号线配色（根据用户提供的RGB值转换）
+                        const metro18Colors = ['', 
+                            '#A4343A', // 1号线 - 红色
+                            '#004B87', // 2号线 - 蓝色
+                            '#C8102E', // 3号线 - 深红色
+                            '#008C95', // 4号线 - 青绿色
+                            '#AA0061', // 5号线 - 紫色
+                            '#B58500', // 6号线 - 土黄色
+                            '#FF966E', // 7号线 - 浅黄色
+                            '#009B77'  // 8号线 - 深绿色
+                        ];
+                        return metro18Colors[count] || '#000000';
+                    case 'metro11-18':
+                        // 北京地铁11-18号线配色（根据用户提供的RGB值转换）
+                        const metro1118Colors = ['', 
+                            '#FF8674', // 11号线 - 粉红色
+                            '#9B5A1A', // 12号线 - 棕色
+                            '#F4DA40', // 13号线 - 亮黄色
+                            '#CA9A8E', // 14号线 - 浅棕色
+                            '#653379', // 15号线 - 紫色
+                            '#6BA539', // 16号线 - 浅绿色
+                            '#00B2A9', // 17号线 - 青绿色
+                            '#4A56A6'  // 18号线 - 深蓝色（根据官方标志更新）
+                        ];
+                        return metro1118Colors[count] || '#000000';
+                    default:
+                        // 经典配色
+                        const classicColors = ['', '#0000ff', '#008000', '#ff0000', '#000080', '#800000', '#008080', '#000000', '#808080'];
+                        return classicColors[count] || '#000000';
+                }
+            }
+            
+            revealCell(row, col) {
+                const { rows, cols } = this.difficulties[this.currentDifficulty];
+                const index = `${row},${col}`;
+                
+                // 检查边界
+                if (row < 0 || row >= rows || col < 0 || col >= cols) return;
+                
+                // 检查是否已经揭示或标记
+                if (this.revealed.has(index) || this.flagged.has(index)) return;
+                
+                // 去掉点击特效
+                const cell = document.querySelector(`[data-index="${index}"]`);
+                
+                // 开始游戏
+                if (!this.gameStarted) {
+                    this.gameStarted = true;
+                    this.placeMines(row, col);
+                    this.startTimer();
+                }
+                
+                // 揭示格子
+                this.revealed.add(index);
+                // 应用皮肤颜色
+                const skin = this.skins[this.currentSkin];
+                cell.classList.add('revealed');
+                cell.style.backgroundColor = skin.revealed;
+                
+                // 检查是否是地雷
+                if (this.mines.has(index)) {
+                    cell.setAttribute('data-content', '💣');
+                    cell.innerHTML = '<span>💣</span>';
+                    cell.classList.add('mine', 'revealed');
+                    
+                    // 添加爆炸特效
+                    this.createExplosionEffect(row, col);
+                    
+                    // 记录爆炸的地雷格子位置
+                    this.explodedMinePosition = { row, col };
+                    
+                    this.endGame(false);
+                    return;
+                }
+                
+                // 显示数字
+                const count = this.grid[row][col];
+                if (count > 0) {
+                    const displayText = this.getNumberDisplay(count);
+                    cell.style.color = this.getNumberColor(count);
+                    
+                    // 根据字体方案设置不同的字体大小和显示方式
+                    let fontSize = '34px';
+                    if (this.currentFontScheme === 'roman') {
+                        fontSize = '24px';
+                    } else if (this.currentFontScheme === 'suanchou') {
+                        fontSize = '28px';
+                    }
+                    
+                    // 添加圆润效果的样式
+                    const roundedStyle = 'text-shadow: 1px 1px 2px rgba(0,0,0,0.2); font-smoothing: antialiased; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;';
+                    
+                    cell.innerHTML = `<div style="font-size: ${fontSize}; font-weight: bold; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; ${roundedStyle}">${displayText}</div>`;
+                } else {
+                    cell.innerHTML = '';
+                    // 递归揭示周围的格子
+                    for (let i = -1; i <= 1; i++) {
+                        for (let j = -1; j <= 1; j++) {
+                            if (i === 0 && j === 0) continue;
+                            this.revealCell(row + i, col + j);
+                        }
+                    }
+                }
+                
+                // 检查是否获胜
+                this.checkWin();
+            }
+            
+            flagCell(row, col) {
+                const { rows, cols } = this.difficulties[this.currentDifficulty];
+                const index = `${row},${col}`;
+                
+                // 检查边界
+                if (row < 0 || row >= rows || col < 0 || col >= cols) return;
+                
+                // 检查是否已经揭示
+                if (this.revealed.has(index)) return;
+                
+                // 点开之前不许标雷
+                if (!this.gameStarted) {
+                    return;
+                }
+                
+                // 切换标记状态
+                const cell = document.querySelector(`[data-index="${index}"]`);
+                if (this.flagged.has(index)) {
+                    this.flagged.delete(index);
+                    cell.classList.remove('flagged');
+                    cell.removeAttribute('data-content');
+                    cell.innerHTML = '';
+                    this.flagCount--;
+                } else {
+                    this.flagged.add(index);
+                    cell.classList.add('flagged');
+                    cell.setAttribute('data-content', '🚩');
+                    cell.innerHTML = `<span>🚩</span>`;
+                    this.flagCount++;
+                    this.hasEverFlagged = true; // 标记为曾经标雷过
+                }
+                
+                // 更新地雷计数器
+                this.updateMineCounter();
+            }
+            
+            doubleClickCell(row, col) {
+                // 双击已揭示的数字格子，自动打开周围未标记的格子
+                const { rows, cols } = this.difficulties[this.currentDifficulty];
+                const index = `${row},${col}`;
+                
+                // 检查是否是已揭示的数字格子
+                if (!this.revealed.has(index)) return;
+                
+                // 计算周围已标记的地雷数
+                let flaggedCount = 0;
+                for (let i = -1; i <= 1; i++) {
+                    for (let j = -1; j <= 1; j++) {
+                        if (i === 0 && j === 0) continue;
+                        const r = row + i;
+                        const c = col + j;
+                        if (r >= 0 && r < rows && c >= 0 && c < cols) {
+                            if (this.flagged.has(`${r},${c}`)) {
+                                flaggedCount++;
+                            }
+                        }
+                    }
+                }
+                
+                // 只有当标记的地雷数等于格子显示的数字时，才自动打开周围的格子
+                const count = this.grid[row][col];
+                if (flaggedCount === count) {
+                    // 打开周围未标记的格子
+                    for (let i = -1; i <= 1; i++) {
+                        for (let j = -1; j <= 1; j++) {
+                            if (i === 0 && j === 0) continue;
+                            const r = row + i;
+                            const c = col + j;
+                            if (r >= 0 && r < rows && c >= 0 && c < cols) {
+                                this.revealCell(r, c);
+                            }
+                        }
+                    }
+                }
+            }
+            
+            startTimer() {
+                // 游戏开始，显示计时器
+                document.getElementById('timer').style.visibility = 'visible';
+                document.getElementById('mineCounter').style.visibility = 'visible';
+                
+                // 禁用个性化设置
+                this.disableSettings();
+                
+                // 如果启用了鼠标限制，确保它在游戏开始时生效
+                const mouseLimitCheckbox = document.getElementById('mouseLimitCheckbox');
+                if (mouseLimitCheckbox && mouseLimitCheckbox.checked) {
+                    this.enableMouseLimit();
+                }
+                
+                this.lastTimerUpdate = Date.now();
+                this.timerInterval = setInterval(() => {
+                    const now = Date.now();
+                    // 检测时间是否异常（防止手动修改计时器）
+                    if (now - this.lastTimerUpdate < 950) {
+                        this.detectCheat('时间异常');
+                    }
+                    this.lastTimerUpdate = now;
+                    
+                    this.timer++;
+                    // 时间保留4位有效数字
+                    const formattedTime = this.timer.toFixed(1).toString().padStart(5, '0');
+                    document.getElementById('timer').textContent = formattedTime;
+                    
+                    // 更新3BV/s (每秒完成的3BV数，基于已完成的部分)
+                    if (this.timer > 0) {
+                        // 计算已完成的3BV数（基于已揭示的格子数占总非地雷格子数的比例）
+                        const { rows, cols, mines } = this.difficulties[this.currentDifficulty];
+                        const totalNonMineCells = rows * cols - mines;
+                        const completedThreeBV = totalNonMineCells > 0 ? (this.revealed.size / totalNonMineCells) * this.threeBV : 0;
+                        const threeBVPerSec = (completedThreeBV / this.timer).toFixed(2);
+                        document.getElementById('threeBVPerSec').textContent = threeBVPerSec;
+                    }
+                }, 1000);
+            }
+            
+            detectCheat(reason) {
+                if (!this.cheatDetected) {
+                    this.cheatDetected = true;
+                    console.warn('检测到作弊行为:', reason);
+                    // 可以在这里添加更严厉的惩罚措施，比如不记录成绩
+                }
+            }
+            
+            analyzeStyle() {
+                // 分析扫雷风格
+                
+                // 全局没有标雷且从未标雷过时为盲扫
+                if (this.flagCount === 0 && !this.hasEverFlagged) {
+                    this.style = '盲扫';
+                    return;
+                }
+                
+                // 如果曾经标雷后又取消，即使现在没有标雷，也不能算作盲扫
+                if (this.flagCount === 0 && this.hasEverFlagged) {
+                    this.style = '几乎不标雷';
+                    return;
+                }
+                
+                // 计算已标记的地雷数
+                let correctFlags = 0;
+                this.flagged.forEach(index => {
+                    if (this.mines.has(index)) {
+                        correctFlags++;
+                    }
+                });
+                
+                // 计算已扫开的格子周围的地雷数
+                let minesAroundRevealed = 0;
+                const { rows, cols, mines: totalMines } = this.difficulties[this.currentDifficulty];
+                
+                // 遍历所有已扫开的格子
+                this.revealed.forEach(index => {
+                    const [row, col] = index.split(',').map(Number);
+                    
+                    // 计算周围8个格子中的地雷数
+                    for (let i = -1; i <= 1; i++) {
+                        for (let j = -1; j <= 1; j++) {
+                            if (i === 0 && j === 0) continue;
+                            
+                            const r = row + i;
+                            const c = col + j;
+                            const neighborIndex = `${r},${c}`;
+                            
+                            // 检查边界并判断是否是地雷
+                            if (r >= 0 && r < rows && c >= 0 && c < cols) {
+                                if (this.mines.has(neighborIndex)) {
+                                    minesAroundRevealed++;
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                // 计算标雷数目比例
+                const flagRatio = this.flagCount / totalMines;
+                
+                // 几乎不标雷：标雷数目极少（10%以下）
+                if (flagRatio < 0.1) {
+                    this.style = '几乎不标雷';
+                    return;
+                }
+                
+                // 部分标雷：标雷数目较多但未达到全标雷标准（10%-79%）
+                if (flagRatio < 0.8) {
+                    this.style = '部分标雷';
+                    return;
+                }
+                
+                // 全标雷：标雷数目较多（80%以上）
+                this.style = '全标雷';
+            }
+            
+            createExplosionEffect(row, col) {
+                // 创建爆炸特效
+                const index = `${row},${col}`;
+                const cell = document.querySelector(`[data-index="${index}"]`);
+                
+                if (!cell) return;
+                
+                // 添加爆炸动画类
+                cell.style.position = 'relative';
+                
+                // 创建爆炸元素
+                const explosion = document.createElement('div');
+                explosion.style.position = 'absolute';
+                explosion.style.top = '0';
+                explosion.style.left = '0';
+                explosion.style.width = '100%';
+                explosion.style.height = '100%';
+                explosion.style.backgroundColor = '#ff4444';
+                explosion.style.borderRadius = '50%';
+                explosion.style.opacity = '0.8';
+                explosion.style.animation = 'explosion 0.6s ease-out forwards';
+                explosion.style.zIndex = '1000';
+                
+                // 添加动画样式
+                const style = document.createElement('style');
+                style.textContent = `
+                    @keyframes explosion {
+                        0% {
+                            transform: scale(0.1);
+                            opacity: 0.8;
+                        }
+                        50% {
+                            transform: scale(1.5);
+                            opacity: 0.6;
+                        }
+                        100% {
+                            transform: scale(2);
+                            opacity: 0;
+                        }
+                    }
+                `;
+                document.head.appendChild(style);
+                
+                // 添加到单元格
+                cell.appendChild(explosion);
+                
+                // 移除爆炸元素
+                setTimeout(() => {
+                    if (explosion.parentNode) {
+                        explosion.parentNode.removeChild(explosion);
+                    }
+                    if (style.parentNode) {
+                        style.parentNode.removeChild(style);
+                    }
+                }, 600);
+            }
+            
+            showMouseTrail() {
+                // 显示鼠标轨迹
+                if (this.mouseTrail.length < 1) return;
+                
+                const gameGrid = document.getElementById('gameGrid');
+                const trailCanvas = document.createElement('canvas');
+                trailCanvas.width = gameGrid.offsetWidth;
+                trailCanvas.height = gameGrid.offsetHeight;
+                trailCanvas.style.position = 'absolute';
+                trailCanvas.style.top = '0';
+                trailCanvas.style.left = '0';
+                trailCanvas.style.pointerEvents = 'none';
+                trailCanvas.style.zIndex = '100';
+                trailCanvas.style.opacity = '0.6';
+                
+                const ctx = trailCanvas.getContext('2d');
+                ctx.lineWidth = 2;
+                
+                // 绘制轨迹，跳过无效点
+                let validPoints = this.mouseTrail.filter(point => 
+                    point.x >= 0 && point.x <= gameGrid.offsetWidth && 
+                    point.y >= 0 && point.y <= gameGrid.offsetHeight
+                );
+                
+                if (validPoints.length > 0) {
+                    // 绘制移动轨迹
+                    ctx.strokeStyle = this.skins[this.currentSkin].trail;
+                    ctx.beginPath();
+                    ctx.moveTo(validPoints[0].x, validPoints[0].y);
+                    
+                    for (let i = 1; i < validPoints.length; i++) {
+                        const point = validPoints[i];
+                        // 跳过距离过远的点，避免轨迹回到左上角
+                        const prevPoint = validPoints[i-1];
+                        const distance = Math.sqrt(
+                            Math.pow(point.x - prevPoint.x, 2) + Math.pow(point.y - prevPoint.y, 2)
+                        );
+                        if (distance < 100) { // 最大允许距离
+                            ctx.lineTo(point.x, point.y);
+                        } else {
+                            ctx.moveTo(point.x, point.y);
+                        }
+                    }
+                    ctx.stroke();
+                    
+                    // 绘制点击位置和点击数
+                    validPoints.forEach(point => {
+                        if (point.type === 'click' || point.type === 'flag') {
+                            // 绘制点击标记
+                            ctx.fillStyle = point.type === 'click' ? '#ff0000' : '#00ff00';
+                            ctx.beginPath();
+                            ctx.arc(point.x, point.y, 6, 0, Math.PI * 2);
+                            ctx.fill();
+                            
+                            // 绘制点击数
+                            ctx.fillStyle = '#ffffff';
+                            ctx.font = '12px Arial';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(point.count.toString(), point.x, point.y);
+                        }
+                    });
+                }
+                
+                // 添加到游戏网格
+                gameGrid.style.position = 'relative';
+                gameGrid.appendChild(trailCanvas);
+            }
+            
+            applySkin() {
+                // 应用当前皮肤
+                const skin = this.skins[this.currentSkin];
+                const primaryColor = skin.primary;
+                
+                // 更新再玩一次按钮的颜色
+                const playAgainBtn = document.getElementById('playAgainBtn');
+                if (playAgainBtn) {
+                    playAgainBtn.style.color = primaryColor;
+                    playAgainBtn.style.borderColor = primaryColor;
+                }
+                
+                // 更新棋盘颜色
+                const gameContainer = document.querySelector('.game-container');
+                if (gameContainer) {
+                    gameContainer.style.backgroundColor = skin.board;
+                }
+                
+                const gameHeader = document.querySelector('.game-header');
+                if (gameHeader) {
+                    gameHeader.style.backgroundColor = skin.cell;
+                }
+                
+                const gameGrid = document.getElementById('gameGrid');
+                if (gameGrid) {
+                    gameGrid.style.backgroundColor = skin.cell;
+                }
+                
+                // 更新单元格颜色
+                document.querySelectorAll('.cell').forEach(cell => {
+                    if (cell.classList.contains('revealed')) {
+                        cell.style.backgroundColor = skin.revealed;
+                    } else {
+                        cell.style.backgroundColor = skin.cell;
+                    }
+                });
+            }
+            
+            updateMineCounter() {
+                const { mines } = this.difficulties[this.currentDifficulty];
+                const remaining = mines - this.flagged.size;
+                document.getElementById('mineCounter').textContent = Math.max(0, remaining);
+            }
+            
+            checkWin() {
+                const { rows, cols, mines } = this.difficulties[this.currentDifficulty];
+                const totalCells = rows * cols;
+                
+                if (this.revealed.size === totalCells - mines) {
+                    this.endGame(true);
+                }
+            }
+            
+            endGame(won) {
+                this.gameOver = true;
+                clearInterval(this.timerInterval);
+                
+                // 禁用鼠标限制
+                this.disableMouseLimit();
+                
+                // 显示计数器
+                document.getElementById('mineCounter').style.visibility = 'visible';
+                document.getElementById('timer').style.visibility = 'visible';
+                
+                // 计算效率指标
+                this.calculateEfficiencyMetrics();
+                
+                // 分析扫雷风格
+                this.analyzeStyle();
+                
+                // 计算完成率
+                let completionRate = this.calculateCompletionRate();
+                let completionStatus = '';
+                
+                // 检查是否是只有一个非雷空格没有打开的情况（LC/MB）
+                // 只有在游戏失败时才设置这些状态
+                if (!won && this.explodedMinePosition) {
+                    const { rows, cols, mines } = this.difficulties[this.currentDifficulty];
+                    const unrevealedNonMineCells = [];
+                    const unrevealedCells = [];
+                    
+                    // 计算未揭示的非地雷格子数和所有未揭示的格子数
+                    for (let row = 0; row < rows; row++) {
+                        for (let col = 0; col < cols; col++) {
+                            const index = `${row},${col}`;
+                            if (!this.revealed.has(index)) {
+                                unrevealedCells.push({ row, col, isMine: this.mines.has(index) });
+                                if (!this.mines.has(index)) {
+                                    unrevealedNonMineCells.push({ row, col });
+                                }
+                            }
+                        }
+                    }
+                    
+                    // 只有一个非雷空格没有打开的情况
+                    if (unrevealedNonMineCells.length === 1) {
+                        const nonMineCell = unrevealedNonMineCells[0];
+                        
+                        // 检查爆炸的那个地雷格子与这个非地雷格子的相邻关系
+                        const { row: mineRow, col: mineCol } = this.explodedMinePosition;
+                        const isAdjacent = Math.abs(mineRow - nonMineCell.row) <= 1 && Math.abs(mineCol - nonMineCell.col) <= 1;
+                        
+                        // 检查是否是死猜情况（通过局面现有数字，无法判断出两个距离较近的格子中哪个有雷）
+                        const unrevealedMineCount = unrevealedCells.filter(cell => cell.isMine).length;
+                        
+                        // 死猜情况的条件：
+                        // 1. 未揭示的格子数为2
+                        // 2. 其中一个是雷，一个是非雷
+                        // 3. 两个格子距离较近（相邻或斜对角相邻）
+                        let isDeadGuess = false;
+                        if (unrevealedCells.length === 2 && unrevealedMineCount === 1) {
+                            const cell1 = unrevealedCells[0];
+                            const cell2 = unrevealedCells[1];
+                            const distance = Math.max(Math.abs(cell1.row - cell2.row), Math.abs(cell1.col - cell2.col));
+                            isDeadGuess = distance <= 1; // 距离较近（相邻或斜对角相邻）
+                        }
+                        
+                        if (isAdjacent || isDeadGuess) {
+                            completionStatus = 'LC'; // 爆炸的地雷格子与非地雷格子相邻，或形成死猜
+                        } else {
+                            completionStatus = 'MB'; // 爆炸的地雷格子与非地雷格子不相邻
+                        }
+                    }
+                }
+                
+                // 保存完成状态
+                this.completionStatus = completionStatus;
+                
+                const gameOver = document.getElementById('gameOver');
+                const gameOverMessage = document.getElementById('gameOverMessage');
+                const resetBtn = document.getElementById('resetBtn');
+                
+                if (won) {
+                    // 计算已完成的3BV数（获胜时就是总3BV数）
+                    const completedThreeBV = this.threeBV;
+                    const threeBVPerSec = this.timer > 0 ? (completedThreeBV / this.timer).toFixed(2) : '0';
+                    let completionRateText = completionStatus ? completionStatus : `${completionRate.toFixed(2)}%`;
+                    // 时间保留4位有效数字
+                    const formattedTime = this.timer.toFixed(1).toString();
+                    gameOverMessage.textContent = `恭喜你获胜了！用时 ${formattedTime} 秒\n3BV: ${this.threeBV}\n3BV/s: ${threeBVPerSec}\niOS: ${this.ios}\nIOE: ${this.ioe}\nRQP: ${this.rqp}\n风格: ${this.style}\n完成率: ${completionRateText}`;
+                    resetBtn.textContent = '😎';
+                    
+                    // 保存记录
+                    this.saveRecord(threeBVPerSec);
+                    
+                    // 标记所有未标记的地雷
+                    this.mines.forEach(index => {
+                        if (!this.flagged.has(index)) {
+                            const cell = document.querySelector(`[data-index="${index}"]`);
+                            cell.setAttribute('data-content', '🚩');
+                            cell.innerHTML = `<span>🚩</span>`;
+                            cell.classList.add('flagged');
+                        }
+                    });
+                } else {
+                    let completionRateText = completionStatus ? completionStatus : `${completionRate.toFixed(2)}%`;
+                    gameOverMessage.textContent = `游戏结束！你踩到地雷了\n风格: ${this.style}\n完成率: ${completionRateText}`;
+                    resetBtn.textContent = '😵';
+                    
+                    // 显示所有地雷
+                    this.mines.forEach(index => {
+                        const cell = document.querySelector(`[data-index="${index}"]`);
+                        if (!this.flagged.has(index)) {
+                            cell.setAttribute('data-content', '💣');
+                            cell.innerHTML = `<span>💣</span>`;
+                            cell.classList.add('mine', 'revealed');
+                        }
+                    });
+                    
+                    // 标记错误的标记
+                    this.flagged.forEach(index => {
+                        if (!this.mines.has(index)) {
+                            const cell = document.querySelector(`[data-index="${index}"]`);
+                            cell.setAttribute('data-content', '❌');
+                            cell.innerHTML = `<span>❌</span>`;
+                        }
+                    });
+                    
+                    // 保存记录，即使游戏失败
+                    if (this.timer > 0) {
+                        const threeBVPerSec = this.threeBV > 0 ? (this.threeBV / this.timer).toFixed(2) : '0';
+                        this.saveRecord(threeBVPerSec);
+                    }
+                }
+                
+                // 显示鼠标轨迹
+                this.showMouseTrail();
+                
+                // 添加录像回看按钮
+                let replayBtn = document.getElementById('gameOverReplayBtn');
+                if (!replayBtn) {
+                    replayBtn = document.createElement('button');
+                    replayBtn.id = 'gameOverReplayBtn';
+                    replayBtn.textContent = '回看录像';
+                    replayBtn.style.cssText = 'margin-top: 10px; padding: 10px 20px; background-color: #1E90FF; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px;';
+                    replayBtn.addEventListener('click', () => {
+                        // 这里可以添加录像回看的逻辑
+                        alert('录像回看功能正在开发中！');
+                        gameOver.style.display = 'none';
+                    });
+                    gameOver.appendChild(replayBtn);
+                }
+                
+                gameOver.style.display = 'flex';
+            }
+            
+            calculateCompletionRate() {
+                // 计算完成率
+                let threeBVCompletion = 0;
+                let mineCompletion = 0;
+                
+                // 计算已完成的3BV数（达到当前局面所用的最小点击数）
+                if (this.threeBV > 0) {
+                    // 简化计算：已揭示的格子数占总非地雷格子数的比例
+                    const { rows, cols, mines } = this.difficulties[this.currentDifficulty];
+                    const totalNonMineCells = rows * cols - mines;
+                    threeBVCompletion = (this.revealed.size / totalNonMineCells) * 100;
+                }
+                
+                // 计算周围非雷空格已全部被打开的地雷数
+                let fullyRevealedMines = 0;
+                const { rows, cols } = this.difficulties[this.currentDifficulty];
+                
+                this.mines.forEach(index => {
+                    const [row, col] = index.split(',').map(Number);
+                    let allSurroundingNonMineRevealed = true;
+                    
+                    // 检查周围8个格子中的非雷空格是否都已揭示
+                    for (let i = -1; i <= 1; i++) {
+                        for (let j = -1; j <= 1; j++) {
+                            if (i === 0 && j === 0) continue;
+                            
+                            const r = row + i;
+                            const c = col + j;
+                            const neighborIndex = `${r},${c}`;
+                            
+                            // 检查边界并判断是否是非雷空格
+                            if (r >= 0 && r < rows && c >= 0 && c < cols) {
+                                // 只考虑非雷格子
+                                if (!this.mines.has(neighborIndex) && !this.revealed.has(neighborIndex)) {
+                                    allSurroundingNonMineRevealed = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!allSurroundingNonMineRevealed) break;
+                    }
+                    
+                    if (allSurroundingNonMineRevealed) {
+                        fullyRevealedMines++;
+                    }
+                });
+                
+                // 计算地雷完成率
+                const totalMines = this.difficulties[this.currentDifficulty].mines;
+                if (totalMines > 0) {
+                    mineCompletion = (fullyRevealedMines / totalMines) * 100;
+                }
+                
+                // 计算平均完成率
+                const averageCompletion = (threeBVCompletion + mineCompletion) / 2;
+                return Math.min(100, Math.max(0, averageCompletion)); // 确保在0-100之间
+            }
+            
+            saveRecord(threeBVPerSec) {
+                // 防作弊检查
+                if (this.cheatDetected) {
+                    console.warn('检测到作弊行为，记录未保存');
+                    return;
+                }
+                
+                // 时间合理性检查
+                const { rows, cols } = this.difficulties[this.currentDifficulty];
+                const totalCells = rows * cols;
+                const minReasonableTime = Math.max(1, Math.floor(totalCells / 10));
+                if (this.timer < minReasonableTime) {
+                    console.warn('时间过短，记录未保存');
+                    return;
+                }
+                
+                // 从本地存储加载记录
+                let records = JSON.parse(localStorage.getItem('minesweeperRecords') || '{}');
+                
+                // 确保当前难度的记录数组存在
+                if (!records[this.currentDifficulty]) {
+                    records[this.currentDifficulty] = [];
+                }
+                
+                // 添加新记录，包含所有计算的参数
+                records[this.currentDifficulty].push({
+                    time: this.timer,
+                    threeBV: this.threeBV,
+                    threeBVPerSec: parseFloat(threeBVPerSec),
+                    ios: this.ios,
+                    ioe: this.ioe,
+                    rqp: this.rqp,
+                    style: this.style,
+                    completionRate: this.calculateCompletionRate(),
+                    completionStatus: this.completionStatus || '',
+                    date: new Date().toISOString()
+                });
+                
+                // 按时间排序，保存所有记录
+                records[this.currentDifficulty].sort((a, b) => a.time - b.time);
+                
+                // 保存回本地存储
+                localStorage.setItem('minesweeperRecords', JSON.stringify(records));
+                
+                // 更新排行榜显示
+                this.updateLeaderboard();
+            }
+            
+            loadLeaderboard() {
+                this.updateLeaderboard();
+            }
+            
+            updateLeaderboard() {
+                // 从本地存储加载记录
+                const records = JSON.parse(localStorage.getItem('minesweeperRecords') || '{}');
+                const difficulties = ['easy', 'medium', 'hard'];
+                const difficultyNames = {
+                    easy: '初级',
+                    medium: '中级',
+                    hard: '高级'
+                };
+                
+                // 为每个难度更新排行榜
+                difficulties.forEach(difficulty => {
+                    const leaderboardBody = document.getElementById(`${difficulty}LeaderboardBody`);
+                    leaderboardBody.innerHTML = '';
+                    
+                    if (records[difficulty] && records[difficulty].length > 0) {
+                        // 只显示前5名记录，按时间排序
+                        const topRecords = records[difficulty].slice(0, 5);
+                        topRecords.forEach((record, index) => {
+                            const row = document.createElement('tr');
+                            row.innerHTML = `
+                                <td>${index + 1}</td>
+                                <td>${record.time}</td>
+                                <td>${record.threeBVPerSec ? record.threeBVPerSec.toFixed(2) : '0'}</td>
+                                <td>${record.ioe || 0}</td>
+                                <td>${record.style || '未知'}</td>
+                            `;
+                            leaderboardBody.appendChild(row);
+                        });
+                    } else {
+                        // 添加空记录行
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                        `;
+                        leaderboardBody.appendChild(row);
+                    }
+                });
+            }
+            
+            viewAllRecords() {
+                // 查看所有记录
+                const records = JSON.parse(localStorage.getItem('minesweeperRecords') || '{}');
+                const difficulties = ['easy', 'medium', 'hard'];
+                const difficultyNames = {
+                    easy: '初级',
+                    medium: '中级',
+                    hard: '高级'
+                };
+                
+                let content = '';
+                
+                // 为每个难度显示所有记录
+                difficulties.forEach(difficulty => {
+                    content += `<h4 style="margin-top: 20px; margin-bottom: 10px; color: #1E90FF;">${difficultyNames[difficulty]}全部记录</h4>`;
+                    
+                    if (records[difficulty] && records[difficulty].length > 0) {
+                        // 按时间排序所有记录
+                        const sortedRecords = [...records[difficulty]].sort((a, b) => a.time - b.time);
+                        
+                        content += `<table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                            <thead>
+                                <tr style="background-color: #d0d0d0;">
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">选择</th>
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">排名</th>
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">时间 (秒)</th>
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">3BV</th>
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">3BV/s</th>
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">iOS</th>
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">IOE</th>
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">ZINI</th>
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">RQP</th>
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">风格</th>
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">完成率(状态)</th>
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">日期</th>
+                                    <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+                        
+                        sortedRecords.forEach((record, index) => {
+                            // 格式化日期
+                            const date = new Date(record.date);
+                            const formattedDate = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')} ${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+                            
+                            // 交替行颜色，提高可读性
+                            const rowColor = index % 2 === 0 ? '#f0f0f0' : '#e8e8e8';
+                            
+                            content += `<tr style="background-color: ${rowColor};">
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">
+                                    <input type="checkbox" class="record-checkbox" data-difficulty="${difficulty}" data-index="${index}" style="width: 16px; height: 16px;">
+                                </td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${index + 1}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.time}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.threeBV || 0}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.threeBVPerSec ? record.threeBVPerSec.toFixed(2) : '0'}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.ios || 0}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.ioe || 0}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.rqp || 0}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.style || '未知'}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.completionStatus || (record.completionRate ? record.completionRate.toFixed(2) + '%' : '0%')}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${formattedDate}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">
+                                    <button class="delete-record-btn" data-difficulty="${difficulty}" data-index="${index}" style="padding: 4px 8px; background-color: #ff4444; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">删除</button>
+                                </td>
+                            </tr>`;
+                        });
+                        
+                        content += `</tbody></table>`;
+                    } else {
+                        content += `<p style="text-align: center; color: #666; margin: 10px 0;">暂无记录</p>`;
+                    }
+                });
+                
+                // 添加全部清空按钮和批量删除按钮
+                let headerContent = '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">' +
+                    '<h3 style="margin: 0; color: #1E90FF;">所有游戏记录</h3>' +
+                    '<div style="display: flex; gap: 10px;">' +
+                    '<button id="batchDeleteBtn" style="padding: 8px 16px; background-color: #ff9800; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px;">批量删除</button>' +
+                    '<button id="clearAllRecordsBtn" style="padding: 8px 16px; background-color: #ff4444; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px;">全部清空</button>' +
+                    '</div>' +
+                    '</div>';
+                
+
+                
+                // 更新弹窗内容
+                const recordsContent = document.getElementById('allRecordsContent');
+                recordsContent.innerHTML = headerContent + content;
+                
+                // 显示弹窗
+                const recordsModal = document.getElementById('allRecordsModal');
+                recordsModal.style.display = 'flex';
+                
+                // 添加单个删除按钮的事件监听
+                const deleteButtons = document.querySelectorAll('.delete-record-btn');
+                deleteButtons.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const difficulty = btn.dataset.difficulty;
+                        const index = parseInt(btn.dataset.index);
+                        if (confirm('确定要删除这条记录吗？')) {
+                            let records = JSON.parse(localStorage.getItem('minesweeperRecords') || '{}');
+                            if (records[difficulty]) {
+                                records[difficulty].splice(index, 1);
+                                localStorage.setItem('minesweeperRecords', JSON.stringify(records));
+                                this.updateLeaderboard();
+                                this.viewAllRecords(); // 刷新显示
+                            }
+                        }
+                    });
+                });
+                
+                // 添加全部清空按钮的事件监听
+                const clearAllBtn = document.getElementById('clearAllRecordsBtn');
+                if (clearAllBtn) {
+                    clearAllBtn.addEventListener('click', () => {
+                        if (confirm('确定要清空所有记录吗？此操作不可恢复。')) {
+                            localStorage.removeItem('minesweeperRecords');
+                            this.updateLeaderboard();
+                            this.viewAllRecords(); // 刷新显示
+                        }
+                    });
+                }
+                
+                // 添加批量删除按钮的事件监听
+                const batchDeleteBtn = document.getElementById('batchDeleteBtn');
+                if (batchDeleteBtn) {
+                    batchDeleteBtn.addEventListener('click', () => {
+                        const selectedCheckboxes = document.querySelectorAll('.record-checkbox:checked');
+                        if (selectedCheckboxes.length === 0) {
+                            alert('请先选择要删除的记录');
+                            return;
+                        }
+                        
+                        if (confirm(`确定要删除选中的 ${selectedCheckboxes.length} 条记录吗？`)) {
+                            let records = JSON.parse(localStorage.getItem('minesweeperRecords') || '{}');
+                            
+                            // 按难度分组，并按索引降序排列，确保删除不会影响后续索引
+                            const deletions = {};
+                            selectedCheckboxes.forEach(checkbox => {
+                                const difficulty = checkbox.dataset.difficulty;
+                                const index = parseInt(checkbox.dataset.index);
+                                if (!deletions[difficulty]) {
+                                    deletions[difficulty] = [];
+                                }
+                                deletions[difficulty].push(index);
+                            });
+                            
+                            // 对每个难度的索引进行降序排序，然后删除
+                            for (const difficulty in deletions) {
+                                if (records[difficulty]) {
+                                    // 降序排序索引，确保先删除后面的记录
+                                    deletions[difficulty].sort((a, b) => b - a);
+                                    deletions[difficulty].forEach(index => {
+                                        records[difficulty].splice(index, 1);
+                                    });
+                                }
+                            }
+                            
+                            localStorage.setItem('minesweeperRecords', JSON.stringify(records));
+                            this.updateLeaderboard();
+                            this.viewAllRecords(); // 刷新显示
+                        }
+                    });
+                }
+                
+
+            }
+            
+            viewRecordsByDifficulty(difficulty) {
+                // 查看指定难度的记录
+                const records = JSON.parse(localStorage.getItem('minesweeperRecords') || '{}');
+                const difficultyNames = {
+                    easy: '初级',
+                    medium: '中级',
+                    hard: '高级'
+                };
+                
+                let content = '';
+                content += `<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h4 style="margin: 0; color: #1E90FF;">${difficultyNames[difficulty]}全部记录</h4>
+                    <div style="display: flex; gap: 10px;">
+                        <button id="batchDeleteBtn" style="padding: 8px 16px; background-color: #ff9800; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px;">批量删除</button>
+                        <button id="clearAllRecordsBtn" style="padding: 8px 16px; background-color: #ff4444; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px;">清空${difficultyNames[difficulty]}记录</button>
+                    </div>
+                </div>`;
+                
+                if (records[difficulty] && records[difficulty].length > 0) {
+                    // 按时间排序所有记录
+                    const sortedRecords = [...records[difficulty]].sort((a, b) => a.time - b.time);
+                    
+                    content += `<table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                        <thead>
+                            <tr style="background-color: #d0d0d0;">
+                                <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">选择</th>
+                                <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">排名</th>
+                                <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">时间 (秒)</th>
+                                <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">3BV</th>
+                                <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">3BV/s</th>
+                                <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">iOS</th>
+                                <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">IOE</th>
+                                <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">RQP</th>
+                                <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">风格</th>
+                                <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">完成率(状态)</th>
+                                <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">日期</th>
+                                <th style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+                    
+                    sortedRecords.forEach((record, index) => {
+                        // 格式化日期
+                        const date = new Date(record.date);
+                        const formattedDate = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')} ${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+                        
+                        // 交替行颜色，提高可读性
+                        const rowColor = index % 2 === 0 ? '#f0f0f0' : '#e8e8e8';
+                        
+                        content += `<tr style="background-color: ${rowColor};">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">
+                                <input type="checkbox" class="record-checkbox" data-difficulty="${difficulty}" data-index="${index}" style="width: 16px; height: 16px;">
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${index + 1}</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.time}</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.threeBV || 0}</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.threeBVPerSec ? record.threeBVPerSec.toFixed(2) : '0'}</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.ios || 0}</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.ioe || 0}</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.rqp || 0}</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.style || '未知'}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${record.completionStatus || (record.completionRate ? record.completionRate.toFixed(2) + '%' : '0%')}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">${formattedDate}</td>
+                                <td style="padding: 8px; text-align: center; border: 1px solid #999; color: #333;">
+                                    <button class="delete-record-btn" data-difficulty="${difficulty}" data-index="${index}" style="padding: 4px 8px; background-color: #ff4444; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">删除</button>
+                                </td>
+                        </tr>`;
+                    });
+                    
+                    content += `</tbody></table>`;
+                } else {
+                    content += `<p style="text-align: center; color: #666; margin: 10px 0;">暂无${difficultyNames[difficulty]}记录</p>`;
+                }
+                
+                // 更新弹窗内容
+                document.getElementById('allRecordsContent').innerHTML = content;
+                
+                // 显示弹窗
+                document.getElementById('allRecordsModal').style.display = 'flex';
+                
+                // 添加单个删除按钮的事件监听
+                const deleteButtons = document.querySelectorAll('.delete-record-btn');
+                deleteButtons.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const difficulty = btn.dataset.difficulty;
+                        const index = parseInt(btn.dataset.index);
+                        if (confirm('确定要删除这条记录吗？')) {
+                            let records = JSON.parse(localStorage.getItem('minesweeperRecords') || '{}');
+                            if (records[difficulty]) {
+                                records[difficulty].splice(index, 1);
+                                localStorage.setItem('minesweeperRecords', JSON.stringify(records));
+                                this.updateLeaderboard();
+                                this.viewRecordsByDifficulty(difficulty); // 刷新显示
+                            }
+                        }
+                    });
+                });
+                
+                // 添加批量删除按钮的事件监听
+                const batchDeleteBtn = document.getElementById('batchDeleteBtn');
+                if (batchDeleteBtn) {
+                    batchDeleteBtn.addEventListener('click', () => {
+                        const selectedCheckboxes = document.querySelectorAll('.record-checkbox:checked');
+                        if (selectedCheckboxes.length === 0) {
+                            alert('请先选择要删除的记录');
+                            return;
+                        }
+                        
+                        if (confirm(`确定要删除选中的 ${selectedCheckboxes.length} 条记录吗？`)) {
+                            let records = JSON.parse(localStorage.getItem('minesweeperRecords') || '{}');
+                            
+                            // 按难度分组，并按索引降序排列，确保删除不会影响后续索引
+                            const deletions = {};
+                            selectedCheckboxes.forEach(checkbox => {
+                                const diff = checkbox.dataset.difficulty;
+                                const index = parseInt(checkbox.dataset.index);
+                                if (!deletions[diff]) {
+                                    deletions[diff] = [];
+                                }
+                                deletions[diff].push(index);
+                            });
+                            
+                            // 对每个难度的索引进行降序排序，然后删除
+                            for (const delDifficulty in deletions) {
+                                if (records[delDifficulty]) {
+                                    // 降序排序索引，确保先删除后面的记录
+                                    deletions[delDifficulty].sort((a, b) => b - a);
+                                    deletions[delDifficulty].forEach(index => {
+                                        records[delDifficulty].splice(index, 1);
+                                    });
+                                }
+                            }
+                            
+                            localStorage.setItem('minesweeperRecords', JSON.stringify(records));
+                            this.updateLeaderboard();
+                            this.viewRecordsByDifficulty(difficulty); // 刷新显示
+                        }
+                    });
+                }
+                
+
+                
+                // 添加清空按钮的事件监听
+                const clearAllBtn = document.getElementById('clearAllRecordsBtn');
+                if (clearAllBtn) {
+                    clearAllBtn.addEventListener('click', () => {
+                        if (confirm(`确定要清空所有${difficultyNames[difficulty]}记录吗？此操作不可恢复。`)) {
+                            let records = JSON.parse(localStorage.getItem('minesweeperRecords') || '{}');
+                            delete records[difficulty];
+                            localStorage.setItem('minesweeperRecords', JSON.stringify(records));
+                            this.updateLeaderboard();
+                            this.viewRecordsByDifficulty(difficulty); // 刷新显示
+                        }
+                    });
+                }
+            }
+        }
+        
+        // 初始化游戏
+        new Minesweeper();
+    </script>
+</body>
+</html>
